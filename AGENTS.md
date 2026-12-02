@@ -8,12 +8,16 @@ whose reply is lost; it is part of this testing app's contract.
 
 ## What a hosted app is
 
-A hosted app is an independent application running a container image. It can provide
+A hosted app is an independent application launched by Rukie. It can provide
 a web UI or operate as a backend-only service, with HTTP endpoints and optional
 PostgreSQL and private blob storage. Rukie is a collaboration app where people and
 agents work in rooms and task conversations. A hosted app can
 send messages to granted conversations and expose actions that Rukie can invoke.
 The app owns its customer identity, authorization, business rules, and any UI.
+Read the [Rukie hosted app contract](docs/rukie-hosted-app-contract.md) before
+changing the manifest, action handler, storage bindings, or outbound integration.
+It includes examples that work with this repository's local checks.
+Keep that contract current when changing a Rukie-facing interface or release format.
 
 ## Structure and changes
 
@@ -31,7 +35,7 @@ The app owns its customer identity, authorization, business rules, and any UI.
 - `backend/db/migrations/`: ordered SQL migrations. Add the next numbered file; never
   edit applied migrations. Startup applies them under a lock before accepting requests.
 - `tests/`: HTTP/action journeys with real PostgreSQL and controlled external boundaries.
-- `devtools/`: local fixtures, excluded from the application image.
+- `devtools/`: local fixtures and the release build script. Neither ships in the release.
 
 Keep the existing UI and public contracts when refactoring. Use small concrete
 components; no general-purpose repository framework or speculative abstraction.
@@ -51,10 +55,12 @@ filenames without page-level horizontal scrolling. Adapt layout to the app's wor
 ## App-facing interfaces
 
 `rukie-app.json` declares public endpoints, health paths, storage and the private
-`rukie_api` listener. This app serves a built frontend using same-origin API URLs.
+`rukie_api` listener. Bind the declared web and admin listeners to `0.0.0.0` and
+the private action listener to loopback. Keep admin routes on the restricted
+endpoint. This app serves a built frontend using same-origin API URLs.
 `DATABASE_URL`, `BLOB_STORAGE_URL` and `BLOB_STORAGE_TOKEN` are backend bindings;
 `RUKIE_PUBLIC_URLS` maps endpoint names to public URLs. Persist durable data in
-PostgreSQL and blobs, not the container filesystem.
+PostgreSQL and blobs. Use local files only for release assets and temporary work.
 
 Use app-local aliases for fixed destinations and user roles. Describe each one
 in `rukie-app.json` under `connections.rooms` or `connections.users`. Set
@@ -68,26 +74,36 @@ The endpoint forwards the request ID, content and optional
 `{blob_key, name}` attachments to Rukie. Reuse the request ID after ambiguous
 failures and create a fresh ID for a new send after confirmed delivery.
 
-The private action request is `{invocation_id, body: {operation, action?, body?,
-attachments?}, attachments?}`. Operations are `list`, `describe`, `validate`, `invoke`.
-Validation receives attachment metadata (`name`, `size_bytes`, `content_type`), has
-no side effects, and returns `{request_markdown, errors}`. Execution receives outer
-attachment blob references (`name`, `blob_key`) and returns `{result, response_markdown}`.
-Keep read-only actions non-mutating. Execution checks current domain state; a preview
-is not authorization. Commit mutations and the complete response receipt together;
-repeated invocation IDs return the saved response without repeating effects.
+Keep `list`, `describe`, and `validate` side-effect-free. `validate` receives
+attachment metadata and returns `{request_markdown, errors}`. The approval card
+uses the Markdown, so describe the actual effect and relevant input values.
+Mark an action `read_only` only when it has no external effects. Rukie may run
+it without approval. On `invoke`, recheck current state and read attachments
+through the supplied blob references.
+Commit mutations and the complete response receipt together. A retried invocation
+returns the saved response for that ID.
 
 Keep the published guidance specific to this app. Give its purpose in `rukie-app.md`.
 Put required settings, aliases, their purposes and human-only roles at the start
 of `rukie-deploy.md` so they fit in the 5 KiB release preview.
-Describe the app's actions in `rukie-api.md`.
+Use `rukie-api.md` to introduce the app's action workflows. Put each action's
+input details, examples, and result shape in its `describe` response.
 Keep credentials and real tenant identifiers out of these documents.
+
+## Release bundle
+
+Use Bun 1.4.2 and `bun install --frozen-lockfile`, then run `bun run build:release`.
+It prints the path to `.release/notes.tar.gz`. The archive contains the compiled
+Linux x64 executable, `run.sh`, `rukie-app.json`, and the three guidance files.
+The executable carries the built frontend, SQL migrations, and `VERSION`.
+`run.sh` starts the foreground process. Keep application data and secrets outside
+the bundle. Preserve the same startup and readiness behavior when changing the build.
 
 ## Development and validation
 
 Use Docker: `docker compose up -d --build` runs the app and local dependencies.
 `docker compose run --rm checks` checks formatting, types, lint, real PostgreSQL
-journeys and a production build. `docker compose run --rm checks bun run format`
+journeys and the executable release build. `docker compose run --rm checks bun run format`
 formats source. Checks use a separate disposable database; never point them at app data.
 
 For a new action, add an executable example to the catalog contract test. It must
