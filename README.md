@@ -26,6 +26,8 @@ Local blob and message fixtures run in `devtools`. Messages appear in its logs.
 ## Development
 
 [AGENTS.md](AGENTS.md) describes directory ownership, app-facing interfaces and change rules.
+The [Rukie hosted app contract](docs/rukie-hosted-app-contract.md) explains the
+platform interfaces and shows how to verify them from this checkout.
 `frontend` owns the UI, `shared` owns API types, and `backend` contains HTTP adapters,
 actions, services, DAOs and external clients. Each private action supplies help, validation
 and both request/result Markdown through one definition in `backend/actions`. Shared
