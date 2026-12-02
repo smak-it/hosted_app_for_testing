@@ -11,9 +11,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Format, types, lint, PostgreSQL journeys and frontend build
+      - name: Format, types, lint, PostgreSQL journeys and executable release build
         run: docker compose run --rm checks
-      - name: Build the published image
+      - name: Build the local Compose image
         run: docker compose build app
       - name: Logs on failure
         if: failure()

@@ -8,7 +8,7 @@ whose reply is lost; it is part of this testing app's contract.
 
 ## What a hosted app is
 
-A hosted app is an independent application running a container image. It can provide
+A hosted app is an independent application launched by Rukie. It can provide
 a web UI or operate as a backend-only service, with HTTP endpoints and optional
 PostgreSQL and private blob storage. Rukie is a collaboration app where people and
 agents work in rooms and task conversations. A hosted app can
@@ -31,7 +31,7 @@ The app owns its customer identity, authorization, business rules, and any UI.
 - `backend/db/migrations/`: ordered SQL migrations. Add the next numbered file; never
   edit applied migrations. Startup applies them under a lock before accepting requests.
 - `tests/`: HTTP/action journeys with real PostgreSQL and controlled external boundaries.
-- `devtools/`: local fixtures, excluded from the application image.
+- `devtools/`: local fixtures and the release build script. Neither ships in the release.
 
 Keep the existing UI and public contracts when refactoring. Use small concrete
 components; no general-purpose repository framework or speculative abstraction.
@@ -54,7 +54,7 @@ filenames without page-level horizontal scrolling. Adapt layout to the app's wor
 `rukie_api` listener. This app serves a built frontend using same-origin API URLs.
 `DATABASE_URL`, `BLOB_STORAGE_URL` and `BLOB_STORAGE_TOKEN` are backend bindings;
 `RUKIE_PUBLIC_URLS` maps endpoint names to public URLs. Persist durable data in
-PostgreSQL and blobs, not the container filesystem.
+PostgreSQL and blobs. Use local files only for release assets and temporary work.
 
 Use app-local aliases for fixed destinations and user roles. Describe each one
 in `rukie-app.json` under `connections.rooms` or `connections.users`. Set
@@ -83,11 +83,20 @@ of `rukie-deploy.md` so they fit in the 5 KiB release preview.
 Describe the app's actions in `rukie-api.md`.
 Keep credentials and real tenant identifiers out of these documents.
 
+## Release bundle
+
+Use Bun 1.4.2 and `bun install --frozen-lockfile`, then run `bun run build:release`.
+It prints the path to `.release/notes.tar.gz`. The archive contains the compiled
+Linux x64 executable, `run.sh`, `rukie-app.json`, and the three guidance files.
+The executable carries the built frontend, SQL migrations, and `VERSION`.
+`run.sh` starts the foreground process. Keep application data and secrets outside
+the bundle. Preserve the same startup and readiness behavior when changing the build.
+
 ## Development and validation
 
 Use Docker: `docker compose up -d --build` runs the app and local dependencies.
 `docker compose run --rm checks` checks formatting, types, lint, real PostgreSQL
-journeys and a production build. `docker compose run --rm checks bun run format`
+journeys and the executable release build. `docker compose run --rm checks bun run format`
 formats source. Checks use a separate disposable database; never point them at app data.
 
 For a new action, add an executable example to the catalog contract test. It must

@@ -53,11 +53,19 @@ host-only HttpOnly cookie and redirects to the configured URL; it is not authent
 
 ## Deploy and use
 
-Build `docker build --platform linux/amd64 -t testing-notes:dev .` and publish the image
-with this repository directory. The manifest declares the `web` endpoint on port 8080,
+On a development VM with Bun 1.4.2, build the executable release:
+
+```sh
+bun install --frozen-lockfile
+bun run build:release
+```
+
+Publish the printed path to `.release/notes.tar.gz`. The bundle includes the executable
+with the frontend, migrations, and `VERSION` embedded, plus the required `run.sh` and
+`rukie-app.json` and the app guidance. The manifest declares the `web` endpoint on port 8080,
 the `admin` endpoint on port 8082, private loopback port 8081, PostgreSQL and blobs.
 [rukie-deploy.md](rukie-deploy.md) describes configuration;
-[rukie-api.md](rukie-api.md) describes actions. `VERSION` identifies the image in the UI.
+[rukie-api.md](rukie-api.md) describes actions. `VERSION` identifies the release in the UI.
 
 The Admin page shows the version, note and attachment counts, and the Rukie user ID
 when the hosted proxy supplies one. Creating a sample note requires that identity.

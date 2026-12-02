@@ -1,4 +1,5 @@
 import { SQL } from "bun";
+import { join } from "node:path";
 import { configuration } from "./config";
 import { migrate } from "./db/migrate";
 import { BlobStorage } from "./integrations/blobs";
@@ -6,6 +7,7 @@ import { NotesService } from "./services/notes";
 import { publicHandler } from "./http/public";
 import { privateHandler } from "./http/private";
 import { adminHandler } from "./http/admin";
+import { runtimeRoot } from "./runtime-files";
 const config = configuration();
 const db = new SQL(config.database, {
   max: 4,
@@ -14,7 +16,7 @@ const db = new SQL(config.database, {
 });
 await migrate(db);
 const service = new NotesService(db, new BlobStorage(config.blobURL, config.blobToken));
-const version = (await Bun.file(new URL("../VERSION", import.meta.url)).text()).trim();
+const version = (await Bun.file(join(runtimeRoot, "VERSION")).text()).trim();
 const web = Bun.serve({
   port: 8080,
   hostname: "0.0.0.0",

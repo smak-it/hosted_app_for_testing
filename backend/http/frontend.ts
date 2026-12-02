@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
+import { runtimeRoot } from "../runtime-files";
 
-const root = resolve(import.meta.dir, "../../dist");
+const root = resolve(runtimeRoot, "dist");
 const assets = resolve(root, "assets");
 
 export async function frontendFile(path: string, page: "index.html" | "admin.html") {
