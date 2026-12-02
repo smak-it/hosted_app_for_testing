@@ -17,6 +17,7 @@ The app owns its customer identity, authorization, business rules, and any UI.
 Read the [Rukie hosted app contract](docs/rukie-hosted-app-contract.md) before
 changing the manifest, action handler, storage bindings, or outbound integration.
 It includes examples that work with this repository's local checks.
+Keep that contract current when changing a Rukie-facing interface or release format.
 
 ## Structure and changes
 

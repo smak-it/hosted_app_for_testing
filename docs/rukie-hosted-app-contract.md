@@ -1,5 +1,9 @@
 # Rukie hosted app contract
 
+Rukie hosted app contract revision **1**. This revision covers `bundle-v1`,
+runtime bindings, and the action and outbound API contracts below. Increment
+the revision when app-facing requirements change and summarize what changed.
+
 This guide covers the interfaces a hosted app implements. You can build and test
 them from this repository with Docker Compose and synthetic data. Rukie provides
 deployment, named endpoint routing, and the declared storage and connections.
@@ -24,7 +28,7 @@ The [build script](../devtools/build-release.sh) makes a `bundle-v1` gzip-compre
 tar archive containing a Linux x64 executable, `run.sh`, and `rukie-app.json`
 at its root. This app embeds its frontend, SQL migrations, and release version.
 Include any additional files the app needs on disk. Keep the archive to regular
-files and directories, at most 256 MiB compressed. The unpacked files must fit
+files and directories. The unpacked files must fit
 while leaving at least 20% of the usable app disk free.
 
 ## Runtime and identity
